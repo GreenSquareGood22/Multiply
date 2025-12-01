@@ -1,0 +1,169 @@
+{{define "content"}}
+<div class="space-y-6">
+    <h2 class="text-3xl font-bold text-gray-800">Dashboard</h2>
+
+    <!-- Stats Section -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Funnel Chart -->
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4">Application Funnel</h3>
+            <canvas id="funnelChart"></canvas>
+        </div>
+
+        <!-- Resume Stats -->
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4">Resume Performance</h3>
+            <div class="space-y-4">
+                {{range $resumeID, $outcomes := .Stats.resume_stats}}
+                <div class="border-b pb-2">
+                    <p class="text-sm font-medium text-gray-600 mb-1">Resume ID: {{$resumeID}}</p>
+                    <div class="flex space-x-4 text-sm">
+                        {{range $outcome, $count := $outcomes}}
+                        <span class="px-2 py-1 bg-gray-100 rounded">{{$outcome}}: <strong>{{$count}}</strong></span>
+                        {{end}}
+                    </div>
+                </div>
+                {{end}}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const funnelCtx = document.getElementById('funnelChart').getContext('2d');
+        const funnelData = {{.Stats.funnel_stats | json}};
+
+        new Chart(funnelCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Total Applications', 'No Response', 'Interview', 'Offer', 'Rejected'],
+                datasets: [{
+                    label: 'Count',
+                    data: [
+                        funnelData['Total'] || 0,
+                        funnelData['No Response'] || 0,
+                        funnelData['Interview'] || 0,
+                        funnelData['Offer'] || 0,
+                        funnelData['Rejected'] || 0
+                    ],
+                    backgroundColor: [
+                        'rgba(54, 162, 235, 0.5)',
+                        'rgba(201, 203, 207, 0.5)',
+                        'rgba(255, 206, 86, 0.5)',
+                        'rgba(75, 192, 192, 0.5)',
+                        'rgba(255, 99, 132, 0.5)'
+                    ],
+                    borderColor: [
+                        'rgba(54, 162, 235, 1)',
+                        'rgba(201, 203, 207, 1)',
+                        'rgba(255, 206, 86, 1)',
+                        'rgba(75, 192, 192, 1)',
+                        'rgba(255, 99, 132, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            stepSize: 1
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+
+    <!-- Search and Filter -->
+    <div class="bg-white p-4 rounded-lg shadow mb-6">
+        <form action="/dashboard" method="GET" class="flex flex-col md:flex-row gap-4">
+            <div class="flex-1">
+                <input type="text" name="q" placeholder="Search Job Title or Company..." value="{{.Search}}"
+                    class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+            </div>
+            <div class="w-full md:w-48">
+                <select name="status"
+                    class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-2 border">
+                    <option value="">All Statuses</option>
+                    <option value="Applied" {{if eq .Status "Applied" }}selected{{end}}>Applied</option>
+                    <option value="Interview" {{if eq .Status "Interview" }}selected{{end}}>Interview</option>
+                    <option value="Offer" {{if eq .Status "Offer" }}selected{{end}}>Offer</option>
+                    <option value="Rejected" {{if eq .Status "Rejected" }}selected{{end}}>Rejected</option>
+                    <option value="No Response" {{if eq .Status "No Response" }}selected{{end}}>No Response</option>
+                </select>
+            </div>
+            <button type="submit" class="bg-indigo-600 text-white px-6 py-2 rounded hover:bg-indigo-700">Filter</button>
+            <a href="/dashboard"
+                class="bg-gray-200 text-gray-700 px-6 py-2 rounded hover:bg-gray-300 text-center">Clear</a>
+        </form>
+    </div>
+
+    <!-- Recent Applications -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="px-6 py-4 border-b">
+            <h3 class="text-lg font-semibold text-gray-800">Recent Applications</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Job
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Profile</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Resume</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Outcome</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {{range .Applications}}
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{.AppliedAt.Format "Jan 02"}}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <a href="{{.JobURL}}" target="_blank"
+                                class="text-indigo-600 hover:text-indigo-900 hover:underline">{{.JobTitle}}</a>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{.ProfileName}}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{.ResumeName}}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <form action="/applications/{{.ID}}/outcome" method="POST"
+                                class="flex items-center space-x-2">
+                                <select name="outcome" onchange="this.form.submit()"
+                                    class="text-xs rounded-full border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 bg-gray-50">
+                                    <option value="No Response" {{if eq .Outcome "No Response" }}selected{{end}}>No
+                                        Response</option>
+                                    <option value="Interview" {{if eq .Outcome "Interview" }}selected{{end}}>Interview
+                                    </option>
+                                    <option value="Offer" {{if eq .Outcome "Offer" }}selected{{end}}>Offer</option>
+                                    <option value="Rejected" {{if eq .Outcome "Rejected" }}selected{{end}}>Rejected
+                                    </option>
+                                </select>
+                            </form>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <form action="/applications/{{.ID}}/delete" method="POST"
+                                onsubmit="return confirm('Are you sure?');">
+                                <button type="submit" class="text-red-600 hover:text-red-900">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr>
+                        <td colspan="5" class="px-6 py-4 text-center text-sm text-gray-500">No applications yet.</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{{end}}

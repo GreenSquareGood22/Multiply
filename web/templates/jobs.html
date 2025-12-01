@@ -1,0 +1,174 @@
+{{define "content"}}
+<div class="space-y-6">
+    <div class="flex justify-between items-center">
+        <h2 class="text-3xl font-bold text-gray-800">Jobs</h2>
+    </div>
+
+    <!-- Add Job Form -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Manual Entry -->
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4">Add New Job</h3>
+            <form action="/jobs" method="POST" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Job Title</label>
+                    <input type="text" name="title" required
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Company</label>
+                    <input type="text" name="company" required
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Job URL</label>
+                    <input type="url" name="url" required
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Location</label>
+                        <input type="text" name="location"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Salary</label>
+                        <input type="text" name="salary"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Job ID (External)</label>
+                        <input type="text" name="external_id"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Posted</label>
+                        <input type="text" name="posted_duration" placeholder="e.g. 2 weeks ago"
+                            class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Hiring Status</label>
+                    <input type="text" name="hiring_status" placeholder="e.g. Actively Hiring"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Description</label>
+                    <textarea name="description" rows="3"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2 border"></textarea>
+                </div>
+                <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">Add
+                    Job</button>
+            </form>
+        </div>
+
+        <!-- Bulk Upload -->
+        <div class="bg-white p-6 rounded-lg shadow">
+            <h3 class="text-lg font-semibold text-gray-700 mb-4">Bulk Upload (CSV)</h3>
+            <p class="text-sm text-gray-500 mb-4">Upload a CSV file with headers: <code>Title, Company, URL</code></p>
+            <form action="/jobs/upload" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Select CSV File</label>
+                    <input type="file" name="file" accept=".csv" required
+                        class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                </div>
+                <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Upload
+                    CSV</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Jobs List -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="px-6 py-4 border-b">
+            <h3 class="text-lg font-semibold text-gray-800">Job Listings</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Job
+                            Details</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                            Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {{range .Jobs}}
+                    <tr>
+                        <td class="px-6 py-4">
+                            <div class="flex flex-col">
+                                <a href="{{.URL}}" target="_blank"
+                                    class="text-lg font-bold text-indigo-600 hover:underline">{{.Title}}</a>
+                                <div class="text-sm text-gray-900 font-semibold">{{.Company}}</div>
+                                <div class="text-sm text-gray-500">{{.Location}}</div>
+                                {{if .Salary}}<div class="text-sm text-green-600 font-medium">{{.Salary}}</div>{{end}}
+                                {{if .HiringStatus}}<div class="text-xs text-orange-600 mt-1">{{.HiringStatus}}</div>
+                                {{end}}
+                                <div class="text-xs text-gray-400 mt-1">Posted: {{.PostedDuration}} • ID:
+                                    {{.ExternalID}}</div>
+                                {{if .Description}}
+                                <div class="mt-2 text-sm text-gray-600 line-clamp-2" title="{{.Description}}">
+                                    {{.Description}}</div>
+                                {{end}}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 align-top">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold
+                                {{if eq .Status " Applied"}}bg-blue-100 text-blue-800{{else if eq .Status "Interview"
+                                }}bg-yellow-100 text-yellow-800{{else if eq .Status "Offer" }}bg-green-100
+                                text-green-800{{else if eq .Status "Rejected" }}bg-red-100
+                                text-red-800{{else}}bg-gray-100 text-gray-800{{end}}">
+                                {{.Status}}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 align-top">
+                            <div class="flex flex-col space-y-3">
+                                <form action="/apply" method="POST" class="space-y-2">
+                                    <input type="hidden" name="job_id" value="{{.ID}}">
+
+                                    <!-- Profile Selection -->
+                                    <select name="profile_id"
+                                        class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-1 text-xs border">
+                                        <option value="">Select Profile</option>
+                                        {{range $.Profiles}}
+                                        <option value="{{.ID}}">{{if .Name}}{{.Name}}{{else}}{{.FirstName}}
+                                            {{.LastName}}{{end}}</option>
+                                        {{end}}
+                                    </select>
+
+                                    <!-- Resume Selection -->
+                                    <select name="resume_id"
+                                        class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-1 text-xs border">
+                                        <option value="">Auto-Select Resume</option>
+                                        {{range $.Resumes}}
+                                        <option value="{{.ID}}">{{.Name}}</option>
+                                        {{end}}
+                                    </select>
+
+                                    <button type="submit"
+                                        class="w-full bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700 text-xs">Apply</button>
+                                </form>
+                                <form action="/jobs/{{.ID}}/delete" method="POST"
+                                    onsubmit="return confirm('Delete this job?');">
+                                    <button type="submit" class="text-red-600 hover:text-red-900 text-xs">Delete
+                                        Job</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {{else}}
+                    <tr>
+                        <td colspan="3" class="px-6 py-4 text-center text-sm text-gray-500">No jobs added yet.</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{{end}}
