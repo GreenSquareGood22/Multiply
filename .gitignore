@@ -1,0 +1,8 @@
+# Uploaded files
+/web/uploads/*
+
+
+# Database
+./tracker.db
+*.db
+tracker.db
